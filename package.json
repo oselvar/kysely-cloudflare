@@ -1,0 +1,69 @@
+{
+  "name": "@oselvar/kysely-cloudflare",
+  "version": "0.1.0",
+  "description": "Kysely dialects for Cloudflare D1: Workers binding, Durable Object SQLite storage, and the REST API",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    "./workers": {
+      "types": "./dist/workers/index.d.ts",
+      "import": "./dist/workers/index.js"
+    },
+    "./do": {
+      "types": "./dist/do/index.d.ts",
+      "import": "./dist/do/index.js"
+    },
+    "./api": {
+      "types": "./dist/api/index.d.ts",
+      "import": "./dist/api/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oselvar/kysely-cloudflare.git"
+  },
+  "author": "Aslak Hellesoy <aslak@oselvar.com>",
+  "keywords": [
+    "kysely",
+    "kysely-dialect",
+    "cloudflare",
+    "d1",
+    "durable-objects",
+    "workers"
+  ],
+  "peerDependencies": {
+    "@cloudflare/workers-types": ">=4",
+    "kysely": ">=0.27"
+  },
+  "peerDependenciesMeta": {
+    "@cloudflare/workers-types": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "cloudflare": "^4.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.16",
+    "@cloudflare/workers-types": "^4.20260607.1",
+    "@release-it/conventional-changelog": "^11.0.1",
+    "@typescript/native-preview": "7.0.0-dev.20260607.1",
+    "release-it": "^20.2.0",
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsgo --noEmit",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome format . --write",
+    "prepublishOnly": "tsc -p tsconfig.build.json",
+    "release": "release-it"
+  }
+}
