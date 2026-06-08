@@ -23,4 +23,47 @@ describe('D1WorkersDialect', () => {
 		const rows = await db.selectFrom('items').select(['id', 'name']).execute()
 		expect(rows.map((r) => r.name)).toEqual(['foo'])
 	})
+
+	it('commits inserts in a transaction via batch', async () => {
+		await db.transaction().execute(async (trx) => {
+			await trx.insertInto('items').values({ name: 'x' }).execute()
+			await trx.insertInto('items').values({ name: 'y' }).execute()
+		})
+		const rows = await db.selectFrom('items').select(['id', 'name']).orderBy('id').execute()
+		expect(rows.map((r) => r.name)).toEqual(['x', 'y'])
+	})
+
+	it('does not insert anything when the transaction is rolled back', async () => {
+		await expect(
+			db.transaction().execute(async (trx) => {
+				await trx.insertInto('items').values({ name: 'x' }).execute()
+				throw new Error('boom')
+			}),
+		).rejects.toThrow('boom')
+		const rows = await db.selectFrom('items').select(['id', 'name']).execute()
+		expect(rows).toHaveLength(0)
+	})
+
+	it('rolls back the entire batch when one statement fails', async () => {
+		await db.insertInto('items').values({ name: 'existing' }).execute()
+		await expect(
+			db.transaction().execute(async (trx) => {
+				await trx.insertInto('items').values({ name: 'newone' }).execute()
+				await trx.insertInto('items').values({ name: 'existing' }).execute() // UNIQUE violation
+			}),
+		).rejects.toThrow()
+		const rows = await db.selectFrom('items').select(['id', 'name']).orderBy('id').execute()
+		expect(rows.map((r) => r.name)).toEqual(['existing'])
+	})
+
+	it('returns empty rows for SELECTs inside a transaction (documented limitation)', async () => {
+		await db.transaction().execute(async (trx) => {
+			await trx.insertInto('items').values({ name: 'a' }).execute()
+			const rows = await trx.selectFrom('items').selectAll().execute()
+			// buffered — nothing was sent to D1 yet, so the SELECT sees nothing
+			expect(rows).toEqual([])
+		})
+		const after = await db.selectFrom('items').selectAll().execute()
+		expect(after.map((r) => r.name)).toEqual(['a'])
+	})
 })
