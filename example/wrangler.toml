@@ -1,0 +1,18 @@
+name = "kysely-cloudflare-example"
+main = "src/worker.ts"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kysely-cloudflare-example"
+database_id = "REPLACE_ME_AFTER_RUNNING_DB_CREATE"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "PETS_DO"
+class_name = "PetsDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PetsDO"]
