@@ -2,5 +2,6 @@ packages:
   - example
 allowBuilds:
   esbuild: true
+  sharp: false
   workerd: true
 approveBuilds: esbuild
