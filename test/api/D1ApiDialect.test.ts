@@ -98,6 +98,31 @@ describe('D1ApiDialect — metadata', () => {
 		expect(result.numInsertedOrUpdatedRows).toBe(1n)
 	})
 
+	it('omits insertId when last_row_id is 0', async () => {
+		rawMock.mockResolvedValue(
+			makeIterableResponse([
+				{
+					success: true,
+					meta: { last_row_id: 0, changes: 1 },
+					results: { columns: [], rows: [] },
+				},
+			]),
+		)
+		const db = new Kysely<TestDB>({
+			dialect: new D1ApiDialect({
+				clientOptions: { apiToken: 'test' },
+				accountId: 'acc',
+				databaseId: 'db',
+			}),
+		})
+		const result = await db
+			.insertInto('pets')
+			.values({ name: 'X', species: 'X', birth_date: '2024-01-01', is_good: null })
+			.executeTakeFirst()
+		expect(result.insertId).toBeUndefined()
+		expect(result.numInsertedOrUpdatedRows).toBe(1n)
+	})
+
 	it('returns rows assembled from columns + rows arrays', async () => {
 		rawMock.mockResolvedValue(
 			makeIterableResponse([

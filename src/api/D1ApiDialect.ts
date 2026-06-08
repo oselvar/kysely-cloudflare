@@ -39,16 +39,19 @@ export class D1ApiDialect implements Dialect {
 }
 
 class D1ApiDriver implements Driver {
+	private cloudflare: Cloudflare | undefined
+
 	constructor(private readonly config: D1ApiDialectConfig) {}
 
-	async init(): Promise<void> {}
+	async init(): Promise<void> {
+		this.cloudflare = new Cloudflare(this.config.clientOptions)
+	}
 
 	async acquireConnection(): Promise<DatabaseConnection> {
-		return new D1ApiConnection(
-			new Cloudflare(this.config.clientOptions),
-			this.config.accountId,
-			this.config.databaseId,
-		)
+		if (!this.cloudflare) {
+			throw new Error('D1ApiDialect: driver not initialized')
+		}
+		return new D1ApiConnection(this.cloudflare, this.config.accountId, this.config.databaseId)
 	}
 
 	async beginTransaction(): Promise<void> {
@@ -67,7 +70,9 @@ class D1ApiDriver implements Driver {
 	}
 
 	async releaseConnection(): Promise<void> {}
-	async destroy(): Promise<void> {}
+	async destroy(): Promise<void> {
+		this.cloudflare = undefined
+	}
 }
 
 class D1ApiConnection implements DatabaseConnection {
@@ -102,7 +107,11 @@ class D1ApiConnection implements DatabaseConnection {
 			}
 			// FIX vs the original: populate insertId / numAffectedRows from meta.
 			if (item.meta) {
-				if (item.meta.last_row_id !== undefined && item.meta.last_row_id !== null) {
+				if (
+					item.meta.last_row_id !== undefined &&
+					item.meta.last_row_id !== null &&
+					item.meta.last_row_id > 0
+				) {
 					insertId = BigInt(item.meta.last_row_id)
 				}
 				if (item.meta.changes !== undefined && item.meta.changes > 0) {

@@ -25,6 +25,10 @@ describe('toQueryResult', () => {
 		expect(toQueryResult({ meta: { changes: 1 } }).insertId).toBeUndefined()
 	})
 
+	it('omits insertId when last_row_id is 0 (DELETE / UPDATE)', () => {
+		expect(toQueryResult({ meta: { last_row_id: 0, changes: 1 } }).insertId).toBeUndefined()
+	})
+
 	it('handles missing meta and missing results', () => {
 		const out = toQueryResult({})
 		expect(out.rows).toEqual([])

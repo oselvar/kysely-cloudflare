@@ -7,7 +7,9 @@ export interface DurableObjectStorageLike {
 
 export interface DoTxn<DB> {
 	/** Execute a write (INSERT / UPDATE / DELETE / DDL). */
-	run<Q extends Compilable<unknown>>(query: Q): { numAffectedRows: number; insertId: number }
+	run<Q extends Compilable<unknown>>(
+		query: Q,
+	): { numAffectedRows: number; insertId: number | undefined }
 	/** Execute a SELECT and return all rows. */
 	all<R>(query: Compilable<R>): R[]
 	/** Execute a SELECT expected to return exactly one row. Throws if the cursor has zero or many. */
@@ -30,7 +32,10 @@ export function withDoTransaction<DB, T>(
 				const metaRow = storage.sql
 					.exec('SELECT changes() AS changes, last_insert_rowid() AS id')
 					.one() as { changes: number; id: number }
-				return { numAffectedRows: metaRow.changes, insertId: metaRow.id }
+				return {
+					numAffectedRows: metaRow.changes,
+					insertId: metaRow.id > 0 ? metaRow.id : undefined,
+				}
 			},
 			all(query) {
 				const compiled = query.compile()
