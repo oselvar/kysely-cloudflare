@@ -75,12 +75,12 @@ class DOSqliteConnection implements DatabaseConnection {
 		const rows = cursor.toArray() as R[]
 		const rowsWritten = cursor.rowsWritten
 		if (rowsWritten > 0) {
-			const idRow = this.config.sql.exec('SELECT last_insert_rowid() AS id').one() as {
-				id: number
-			}
+			const metaRow = this.config.sql
+				.exec('SELECT changes() AS changes, last_insert_rowid() AS id')
+				.one() as { changes: number; id: number }
 			return {
-				insertId: idRow.id > 0 ? BigInt(idRow.id) : undefined,
-				numAffectedRows: BigInt(rowsWritten),
+				insertId: metaRow.id > 0 ? BigInt(metaRow.id) : undefined,
+				numAffectedRows: metaRow.changes > 0 ? BigInt(metaRow.changes) : undefined,
 				rows,
 			}
 		}
