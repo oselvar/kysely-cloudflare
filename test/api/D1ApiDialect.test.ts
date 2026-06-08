@@ -71,3 +71,95 @@ describe('D1ApiDialect — param fidelity', () => {
 		expect(args.sql).toMatch(/insert into "pets"/i)
 	})
 })
+
+describe('D1ApiDialect — metadata', () => {
+	it('populates insertId and numAffectedRows from meta', async () => {
+		rawMock.mockResolvedValue(
+			makeIterableResponse([
+				{
+					success: true,
+					meta: { last_row_id: 7, changes: 1 },
+					results: { columns: [], rows: [] },
+				},
+			]),
+		)
+		const db = new Kysely<TestDB>({
+			dialect: new D1ApiDialect({
+				clientOptions: { apiToken: 'test' },
+				accountId: 'acc',
+				databaseId: 'db',
+			}),
+		})
+		const result = await db
+			.insertInto('pets')
+			.values({ name: 'Rex', species: 'dog', birth_date: '2024-01-01', is_good: 1 })
+			.executeTakeFirst()
+		expect(result.insertId).toBe(7n)
+		expect(result.numInsertedOrUpdatedRows).toBe(1n)
+	})
+
+	it('returns rows assembled from columns + rows arrays', async () => {
+		rawMock.mockResolvedValue(
+			makeIterableResponse([
+				{
+					success: true,
+					meta: { last_row_id: 0, changes: 0 },
+					results: {
+						columns: ['id', 'name'],
+						rows: [
+							[1, 'Rex'],
+							[2, 'Spot'],
+						],
+					},
+				},
+			]),
+		)
+		const db = new Kysely<TestDB>({
+			dialect: new D1ApiDialect({
+				clientOptions: { apiToken: 'test' },
+				accountId: 'acc',
+				databaseId: 'db',
+			}),
+		})
+		const rows = await db.selectFrom('pets').select(['id', 'name']).execute()
+		expect(rows).toEqual([
+			{ id: 1, name: 'Rex' },
+			{ id: 2, name: 'Spot' },
+		])
+	})
+})
+
+describe('D1ApiDialect — error mapping', () => {
+	it('throws when a response item has success=false', async () => {
+		rawMock.mockResolvedValue(
+			makeIterableResponse([{ success: false, error: 'syntax error near WHERE' }]),
+		)
+		const db = new Kysely<TestDB>({
+			dialect: new D1ApiDialect({
+				clientOptions: { apiToken: 'test' },
+				accountId: 'acc',
+				databaseId: 'db',
+			}),
+		})
+		await expect(db.selectFrom('pets').selectAll().execute()).rejects.toThrow(
+			/syntax error near WHERE/,
+		)
+	})
+})
+
+describe('D1ApiDialect — transactions', () => {
+	it('throws on db.transaction()', async () => {
+		const db = new Kysely<TestDB>({
+			dialect: new D1ApiDialect({
+				clientOptions: { apiToken: 'test' },
+				accountId: 'acc',
+				databaseId: 'db',
+			}),
+		})
+		await expect(
+			db.transaction().execute(async () => {
+				// not reached
+			}),
+		).rejects.toThrow(/does not support transactions/)
+	})
+})
