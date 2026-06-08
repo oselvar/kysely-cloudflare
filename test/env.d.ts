@@ -1,6 +1,6 @@
 declare module 'cloudflare:test' {
-  interface ProvidedEnv {
-    DB: D1Database
-    TEST_DO: DurableObjectNamespace
-  }
+	interface ProvidedEnv {
+		DB: D1Database
+		TEST_DO: DurableObjectNamespace
+	}
 }
