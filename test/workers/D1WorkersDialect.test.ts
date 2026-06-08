@@ -66,4 +66,10 @@ describe('D1WorkersDialect', () => {
 		const after = await db.selectFrom('items').selectAll().execute()
 		expect(after.map((r) => r.name)).toEqual(['a'])
 	})
+
+	it('returns insertId and numAffectedRows in autocommit mode', async () => {
+		const result = await db.insertInto('items').values({ name: 'autocommit' }).executeTakeFirst()
+		expect(result.insertId).toBeDefined()
+		expect(result.numInsertedOrUpdatedRows).toBe(1n)
+	})
 })
