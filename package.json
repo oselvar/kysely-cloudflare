@@ -1,6 +1,6 @@
 {
 	"name": "@oselvar/kysely-cloudflare",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Kysely dialects for Cloudflare D1: Workers binding, Durable Object SQLite storage, and the REST API",
 	"type": "module",
 	"packageManager": "pnpm@11.5.1",

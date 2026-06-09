@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1](https://github.com/oselvar/kysely-cloudflare/compare/v0.2.0...v0.2.1) (2026-06-09)
+
+### Bug Fixes
+
+* emit Node-compatible ESM with .js extensions on relative imports ([9fdf6f7](https://github.com/oselvar/kysely-cloudflare/commit/9fdf6f7d3de851f82038ae8f69bdcd8ea21287a6))
+
 ## 0.2.0 (2026-06-09)
 
 ### Features
