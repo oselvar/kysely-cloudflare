@@ -41,12 +41,19 @@ Uses [`@typescript/native-preview`](https://www.npmjs.com/package/@typescript/na
 
 ### Example app
 
+The example reads `CLOUDFLARE_API_TOKEN` from `example/.env`, which is rendered from `example/.env.template` by the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`). Sign in once with `op signin`, then:
+
 ```bash
 cd example
+pnpm secrets          # render .env from 1Password (op inject -i .env.template -o .env -f)
 pnpm db:create        # one-time: create the D1 database (paste the id into wrangler.toml)
 pnpm db:migrate       # apply migrations to the remote D1
+pnpm db:seed          # seed three demo pets via the REST API
+pnpm query            # print the seeded rows
 pnpm deploy           # deploy the Worker
 ```
+
+`database_id` is read from `wrangler.toml`; `account_id` is auto-discovered via `cloudflare.accounts.list()` (set `CLOUDFLARE_ACCOUNT_ID` to override).
 
 ## Architecture
 
