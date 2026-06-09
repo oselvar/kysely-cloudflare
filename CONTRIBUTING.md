@@ -50,7 +50,7 @@ pnpm db:create        # one-time: create the D1 database (paste the id into wran
 pnpm db:migrate       # apply migrations to the remote D1
 pnpm db:seed          # seed three demo pets via the REST API
 pnpm query            # print the seeded rows
-pnpm deploy           # deploy the Worker
+pnpm worker:deploy    # deploy the Worker (named worker:deploy to avoid colliding with `pnpm deploy`)
 ```
 
 `database_id` is read from `wrangler.toml`; `account_id` is auto-discovered via `cloudflare.accounts.list()` (set `CLOUDFLARE_ACCOUNT_ID` to override).

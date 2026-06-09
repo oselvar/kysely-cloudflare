@@ -4,8 +4,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"deploy": "wrangler deploy",
-		"dev": "wrangler dev",
+		"worker:deploy": "wrangler deploy",
+		"worker:dev": "wrangler dev",
 		"secrets": "op inject -i .env.template -o .env -f",
 		"db:create": "wrangler d1 create kysely-cloudflare-example",
 		"db:migrate": "wrangler d1 migrations apply DB --remote",
