@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "kysely-cloudflare-example"
-database_id = "REPLACE_ME_AFTER_RUNNING_DB_CREATE"
+database_id = "fb54d911-6de4-468c-bd84-a5f428b62db9"
 migrations_dir = "migrations"
 
 [[durable_objects.bindings]]

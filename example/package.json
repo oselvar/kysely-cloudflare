@@ -15,10 +15,12 @@
 	"dependencies": {
 		"@oselvar/kysely-cloudflare": "workspace:*",
 		"cloudflare": "^4.0.0",
-		"kysely": "*"
+		"kysely": "*",
+		"smol-toml": "^1.6.1"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "*",
+		"@types/node": "^25.9.2",
 		"tsx": "^4.0.0",
 		"typescript": "*",
 		"wrangler": "*"
