@@ -10,7 +10,7 @@ import {
 	SqliteIntrospector,
 	SqliteQueryCompiler,
 } from 'kysely'
-import { toQueryResult } from '../internal/toQueryResult'
+import { toQueryResult } from '../internal/toQueryResult.js'
 
 export type D1WorkersDialectConfig = {
 	readonly database: D1Database

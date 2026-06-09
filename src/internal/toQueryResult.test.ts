@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toQueryResult } from './toQueryResult'
+import { toQueryResult } from './toQueryResult.js'
 
 describe('toQueryResult', () => {
 	it('returns rows from results', () => {

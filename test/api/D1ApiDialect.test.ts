@@ -8,7 +8,7 @@ vi.mock('cloudflare', () => {
 })
 
 import { Cloudflare } from 'cloudflare'
-import { D1ApiDialect } from '../../src/api/D1ApiDialect'
+import { D1ApiDialect } from '../../src/api/D1ApiDialect.js'
 
 interface TestDB {
 	pets: {

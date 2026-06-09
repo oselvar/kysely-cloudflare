@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test'
 import { type Generated, Kysely } from 'kysely'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { D1WorkersDialect } from '../../src/workers/D1WorkersDialect'
+import { D1WorkersDialect } from '../../src/workers/D1WorkersDialect.js'
 
 interface TestDB {
 	items: { id: Generated<number>; name: string }

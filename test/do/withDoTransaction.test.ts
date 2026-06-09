@@ -1,8 +1,8 @@
 import { env, runInDurableObject } from 'cloudflare:test'
 import { type Generated, Kysely } from 'kysely'
 import { describe, expect, it } from 'vitest'
-import { DOSqliteDialect } from '../../src/do/DOSqliteDialect'
-import { withDoTransaction } from '../../src/do/withDoTransaction'
+import { DOSqliteDialect } from '../../src/do/DOSqliteDialect.js'
+import { withDoTransaction } from '../../src/do/withDoTransaction.js'
 
 interface TestDB {
 	items: { id: Generated<number>; name: string }

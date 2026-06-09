@@ -1,1 +1,1 @@
-export { D1WorkersDialect, type D1WorkersDialectConfig } from './D1WorkersDialect'
+export { D1WorkersDialect, type D1WorkersDialectConfig } from './D1WorkersDialect.js'

@@ -1,7 +1,7 @@
 import { env, runInDurableObject } from 'cloudflare:test'
 import { type Generated, Kysely } from 'kysely'
 import { describe, expect, it } from 'vitest'
-import { DOSqliteDialect } from '../../src/do/DOSqliteDialect'
+import { DOSqliteDialect } from '../../src/do/DOSqliteDialect.js'
 
 interface TestDB {
 	items: { id: Generated<number>; name: string }
