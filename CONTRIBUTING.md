@@ -29,7 +29,7 @@ Compiles `src/` to `dist/` (one folder per subpath export: `dist/workers`, `dist
 pnpm test
 ```
 
-Runs Vitest. The `D1WorkersDialect` and `DOSqliteDialect` suites execute inside real workerd via `@cloudflare/vitest-pool-workers`. The `D1ApiDialect` suite stubs the `cloudflare` SDK and runs in-process.
+Runs Vitest. The `D1WorkersDialect` and `DOSqliteDialect` suites execute inside real workerd via `@cloudflare/vitest-plugin`. The `D1ApiDialect` suite stubs the `cloudflare` SDK and runs in-process.
 
 ### Typecheck
 
@@ -67,13 +67,13 @@ pnpm worker:deploy    # deploy the Worker (named worker:deploy to avoid collidin
 
 This repository follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). The commit type determines the next version bump and the section the change appears under in `CHANGELOG.md`:
 
-| Type | Bump | Changelog section |
-|------|------|-------------------|
-| `feat:` | minor | Features |
-| `fix:` | patch | Bug Fixes |
-| `perf:` | patch | Performance |
-| `refactor:` / `docs:` / `chore:` / `test:` / `build:` / `ci:` / `style:` | none | hidden by default |
-| `feat!:` / `fix!:` / footer `BREAKING CHANGE:` | major | Breaking Changes |
+| Type                                                                     | Bump  | Changelog section |
+| ------------------------------------------------------------------------ | ----- | ----------------- |
+| `feat:`                                                                  | minor | Features          |
+| `fix:`                                                                   | patch | Bug Fixes         |
+| `perf:`                                                                  | patch | Performance       |
+| `refactor:` / `docs:` / `chore:` / `test:` / `build:` / `ci:` / `style:` | none  | hidden by default |
+| `feat!:` / `fix!:` / footer `BREAKING CHANGE:`                           | major | Breaking Changes  |
 
 Scope is optional (`feat(workers): ...`). Use the imperative mood in the subject.
 

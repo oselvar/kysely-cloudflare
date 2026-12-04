@@ -48,17 +48,17 @@
 		}
 	},
 	"dependencies": {
-		"cloudflare": "^6.3.0"
+		"cloudflare": "^7.5.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.4.16",
-		"@cloudflare/vitest-pool-workers": "^0.16.13",
-		"@cloudflare/workers-types": "^4.20260607.1",
+		"@biomejs/biome": "^2.6.10",
+		"@cloudflare/vitest-plugin": "^1.10.2",
+		"@cloudflare/workers-types": "^4.20260702.1",
 		"@release-it/conventional-changelog": "^11.0.1",
 		"@typescript/native-preview": "7.0.0-dev.20260607.1",
-		"release-it": "^20.2.0",
+		"release-it": "^20.2.1",
 		"typescript": "^6.0.3",
-		"vitest": "^4.1.8"
+		"vitest": "^4.1.12"
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.build.json",

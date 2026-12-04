@@ -2,7 +2,14 @@
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
 		"ignoreUnknown": true,
-		"includes": ["**", "!dist", "!node_modules", "!**/.wrangler", "!example/migrations"]
+		"includes": [
+			"**",
+			"!dist",
+			"!node_modules",
+			"!**/.wrangler",
+			"!example/migrations",
+			"!CHANGELOG.md"
+		]
 	},
 	"formatter": {
 		"enabled": true,
@@ -11,7 +18,7 @@
 	},
 	"linter": {
 		"enabled": true,
-		"rules": { "recommended": true }
+		"rules": { "preset": "recommended" }
 	},
 	"javascript": {
 		"formatter": {
