@@ -15,7 +15,7 @@
 	},
 	"dependencies": {
 		"@oselvar/kysely-cloudflare": "workspace:*",
-		"cloudflare": "^4.0.0",
+		"cloudflare": "^7.5.0",
 		"kysely": "*",
 		"smol-toml": "^1.6.1"
 	},

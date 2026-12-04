@@ -18,12 +18,12 @@ The library is published as `@oselvar/kysely-cloudflare` on npm, MIT licensed.
 
 `D1Database` (the Worker binding) and `SqlStorage` (the DO storage API) look superficially similar — both back onto SQLite — but their APIs differ enough that one dialect cannot serve both cleanly:
 
-| | `D1Database` (Workers) | `SqlStorage` (DOs) |
-|---|---|---|
-| Execution | async `prepare(sql).bind(...).all() / .run()` | sync `exec(sql, ...args)` returning a cursor |
-| Result shape | `{ results, meta }` promise | cursor → `.toArray()`, `.rowsRead`, `.rowsWritten` |
-| Transactions | No native txn API; only `batch()` (atomic group) | `state.storage.transactionSync(closure)` — sync closure only |
-| Last insert id | `meta.last_row_id` | `SELECT last_insert_rowid()` |
+|                | `D1Database` (Workers)                           | `SqlStorage` (DOs)                                           |
+| -------------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| Execution      | async `prepare(sql).bind(...).all() / .run()`    | sync `exec(sql, ...args)` returning a cursor                 |
+| Result shape   | `{ results, meta }` promise                      | cursor → `.toArray()`, `.rowsRead`, `.rowsWritten`           |
+| Transactions   | No native txn API; only `batch()` (atomic group) | `state.storage.transactionSync(closure)` — sync closure only |
+| Last insert id | `meta.last_row_id`                               | `SELECT last_insert_rowid()`                                 |
 
 The third dialect (`D1ApiDialect`) wraps the Cloudflare HTTP REST API and exists because a lot of useful work happens outside Workers — seed scripts, migrations from CI, dashboards, local exploration.
 
@@ -96,11 +96,11 @@ The three dialects are imported via three subpaths so bundlers tree-shake unused
 
 ```json
 {
-  "exports": {
-    "./workers": { "types": "./dist/workers/index.d.ts", "import": "./dist/workers/index.js" },
-    "./do":      { "types": "./dist/do/index.d.ts",      "import": "./dist/do/index.js" },
-    "./api":     { "types": "./dist/api/index.d.ts",     "import": "./dist/api/index.js" }
-  }
+	"exports": {
+		"./workers": { "types": "./dist/workers/index.d.ts", "import": "./dist/workers/index.js" },
+		"./do": { "types": "./dist/do/index.d.ts", "import": "./dist/do/index.js" },
+		"./api": { "types": "./dist/api/index.d.ts", "import": "./dist/api/index.js" }
+	}
 }
 ```
 
@@ -142,7 +142,7 @@ export class DOSqliteDialect implements Dialect { ... }
 
 **Autocommit:** `config.sql.exec(sql, ...params)` returns a `SqlStorageCursor`. We materialize via `cursor.toArray()` for rows, then read `cursor.rowsWritten` for `numAffectedRows`. For writes, `insertId` is obtained with a follow-up `sql.exec("SELECT last_insert_rowid() AS id").one().id` — only when `rowsWritten > 0`, to avoid the cost on pure reads.
 
-**Transactions:** `db.transaction().execute(...)` is **not supported**. The Kysely transaction lifecycle is async/stepwise (`beginTransaction` → user `await`s → `commitTransaction`), while the only safe atomic primitive on Durable Objects is `state.storage.transactionSync(closure)` which requires the closure to run *synchronously and return synchronously*. The two cannot be bridged: an async transaction body returns a Promise that `transactionSync` won't await, and falling back to raw `BEGIN`/`COMMIT` via `exec()` corrupts data if another request arrives between the user's `await`s.
+**Transactions:** `db.transaction().execute(...)` is **not supported**. The Kysely transaction lifecycle is async/stepwise (`beginTransaction` → user `await`s → `commitTransaction`), while the only safe atomic primitive on Durable Objects is `state.storage.transactionSync(closure)` which requires the closure to run _synchronously and return synchronously_. The two cannot be bridged: an async transaction body returns a Promise that `transactionSync` won't await, and falling back to raw `BEGIN`/`COMMIT` via `exec()` corrupts data if another request arrives between the user's `await`s.
 
 `DOSqliteDialect.beginTransaction` throws with a clear pointer to `withDoTransaction`.
 
@@ -150,23 +150,23 @@ export class DOSqliteDialect implements Dialect { ... }
 
 ```ts
 export interface DurableObjectStorageLike {
-  readonly sql: SqlStorage
-  transactionSync<T>(closure: () => T): T
+	readonly sql: SqlStorage
+	transactionSync<T>(closure: () => T): T
 }
 
 export interface DoTxn<DB> {
-  /** Execute a write query (INSERT/UPDATE/DELETE/DDL). Returns numAffectedRows. */
-  run<T extends Compilable<DB, unknown>>(query: T): { numAffectedRows: number; insertId: number }
-  /** Execute a SELECT, return all rows. */
-  all<T extends Compilable<DB, R>, R = unknown>(query: T): R[]
-  /** Execute a SELECT expected to return one row; throws if zero or many. */
-  one<T extends Compilable<DB, R>, R = unknown>(query: T): R
+	/** Execute a write query (INSERT/UPDATE/DELETE/DDL). Returns numAffectedRows. */
+	run<T extends Compilable<DB, unknown>>(query: T): { numAffectedRows: number; insertId: number }
+	/** Execute a SELECT, return all rows. */
+	all<T extends Compilable<DB, R>, R = unknown>(query: T): R[]
+	/** Execute a SELECT expected to return one row; throws if zero or many. */
+	one<T extends Compilable<DB, R>, R = unknown>(query: T): R
 }
 
 export function withDoTransaction<DB, T>(
-  storage: DurableObjectStorageLike,
-  db: Kysely<DB>,
-  closure: (txn: DoTxn<DB>) => T,
+	storage: DurableObjectStorageLike,
+	db: Kysely<DB>,
+	closure: (txn: DoTxn<DB>) => T,
 ): T
 ```
 
@@ -174,29 +174,32 @@ Implementation:
 
 ```ts
 export function withDoTransaction<DB, T>(
-  storage: DurableObjectStorageLike,
-  db: Kysely<DB>,
-  closure: (txn: DoTxn<DB>) => T,
+	storage: DurableObjectStorageLike,
+	db: Kysely<DB>,
+	closure: (txn: DoTxn<DB>) => T,
 ): T {
-  return storage.transactionSync(() => closure({
-    run(query) {
-      const compiled = query.compile()
-      const cursor = storage.sql.exec(compiled.sql, ...compiled.parameters)
-      const numAffectedRows = cursor.rowsWritten
-      const insertId = numAffectedRows > 0
-        ? Number(storage.sql.exec('SELECT last_insert_rowid() AS id').one().id)
-        : 0
-      return { numAffectedRows, insertId }
-    },
-    all(query) {
-      const compiled = query.compile()
-      return storage.sql.exec(compiled.sql, ...compiled.parameters).toArray() as never
-    },
-    one(query) {
-      const compiled = query.compile()
-      return storage.sql.exec(compiled.sql, ...compiled.parameters).one() as never
-    },
-  }))
+	return storage.transactionSync(() =>
+		closure({
+			run(query) {
+				const compiled = query.compile()
+				const cursor = storage.sql.exec(compiled.sql, ...compiled.parameters)
+				const numAffectedRows = cursor.rowsWritten
+				const insertId =
+					numAffectedRows > 0
+						? Number(storage.sql.exec('SELECT last_insert_rowid() AS id').one().id)
+						: 0
+				return { numAffectedRows, insertId }
+			},
+			all(query) {
+				const compiled = query.compile()
+				return storage.sql.exec(compiled.sql, ...compiled.parameters).toArray() as never
+			},
+			one(query) {
+				const compiled = query.compile()
+				return storage.sql.exec(compiled.sql, ...compiled.parameters).one() as never
+			},
+		}),
+	)
 }
 ```
 
@@ -220,6 +223,7 @@ export class D1ApiDialect implements Dialect { ... }
 ```
 
 **Fix 1 — parameter fidelity.** The existing implementation does `params.map(p => (p as object)?.toString())`, which:
+
 - Throws on `null` (cannot read `.toString` of null).
 - Converts numbers to strings (`42` → `"42"`), which breaks numeric comparisons server-side.
 - Converts booleans to `"true"`/`"false"` strings.
@@ -237,9 +241,10 @@ Fix: pass parameters through unchanged. The D1 REST API accepts JSON primitives 
 `src/internal/toQueryResult.ts` exports a single function that takes a `{ meta, results }`-shaped object and returns Kysely's `QueryResult`. All three dialects use it so the result-shaping behavior is identical across them.
 
 ```ts
-export function toQueryResult<R>(
-  result: { meta?: { changes?: number; last_row_id?: number | null }; results?: readonly unknown[] }
-): QueryResult<R>
+export function toQueryResult<R>(result: {
+	meta?: { changes?: number; last_row_id?: number | null }
+	results?: readonly unknown[]
+}): QueryResult<R>
 ```
 
 ## Example app
@@ -252,12 +257,12 @@ A single Wrangler app under `example/` that exercises all three dialects.
 // example/src/schema.ts
 import type { Generated } from 'kysely'
 export interface Database {
-  pets: {
-    id: Generated<number>
-    name: string
-    species: string       // free-text in SQLite; demo uses 'cat' | 'dog' | 'rabbit' | 'parrot'
-    birth_date: string    // ISO date string, e.g. '2024-03-15'
-  }
+	pets: {
+		id: Generated<number>
+		name: string
+		species: string // free-text in SQLite; demo uses 'cat' | 'dog' | 'rabbit' | 'parrot'
+		birth_date: string // ISO date string, e.g. '2024-03-15'
+	}
 }
 ```
 
@@ -280,23 +285,23 @@ import { D1WorkersDialect } from '@oselvar/kysely-cloudflare/workers'
 import type { Database } from './schema'
 
 export interface Env {
-  DB: D1Database
-  PETS_DO: DurableObjectNamespace
+	DB: D1Database
+	PETS_DO: DurableObjectNamespace
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    const url = new URL(req.url)
-    if (url.pathname === '/pets') {
-      const db = new Kysely<Database>({ dialect: new D1WorkersDialect({ database: env.DB }) })
-      return Response.json(await db.selectFrom('pets').selectAll().execute())
-    }
-    if (url.pathname === '/pets-do') {
-      const id = env.PETS_DO.idFromName('singleton')
-      return env.PETS_DO.get(id).fetch(req)
-    }
-    return new Response('not found', { status: 404 })
-  },
+	async fetch(req: Request, env: Env): Promise<Response> {
+		const url = new URL(req.url)
+		if (url.pathname === '/pets') {
+			const db = new Kysely<Database>({ dialect: new D1WorkersDialect({ database: env.DB }) })
+			return Response.json(await db.selectFrom('pets').selectAll().execute())
+		}
+		if (url.pathname === '/pets-do') {
+			const id = env.PETS_DO.idFromName('singleton')
+			return env.PETS_DO.get(id).fetch(req)
+		}
+		return new Response('not found', { status: 404 })
+	},
 }
 export { PetsDO } from './PetsDO'
 ```
@@ -311,11 +316,11 @@ import { DOSqliteDialect } from '@oselvar/kysely-cloudflare/do'
 import type { Database } from './schema'
 
 export class PetsDO extends DurableObject {
-  private readonly db: Kysely<Database>
+	private readonly db: Kysely<Database>
 
-  constructor(state: DurableObjectState, env: Env) {
-    super(state, env)
-    state.storage.sql.exec(`
+	constructor(state: DurableObjectState, env: Env) {
+		super(state, env)
+		state.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS pets (
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
         name       TEXT NOT NULL,
@@ -323,12 +328,12 @@ export class PetsDO extends DurableObject {
         birth_date TEXT NOT NULL
       )
     `)
-    this.db = new Kysely<Database>({ dialect: new DOSqliteDialect({ sql: state.storage.sql }) })
-  }
+		this.db = new Kysely<Database>({ dialect: new DOSqliteDialect({ sql: state.storage.sql }) })
+	}
 
-  async fetch(): Promise<Response> {
-    return Response.json(await this.db.selectFrom('pets').selectAll().execute())
-  }
+	async fetch(): Promise<Response> {
+		return Response.json(await this.db.selectFrom('pets').selectAll().execute())
+	}
 }
 ```
 
@@ -341,11 +346,11 @@ import { D1ApiDialect } from '@oselvar/kysely-cloudflare/api'
 import type { Database } from '../schema'
 
 const db = new Kysely<Database>({
-  dialect: new D1ApiDialect({
-    clientOptions: { apiToken: process.env.CLOUDFLARE_API_TOKEN },
-    accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
-    databaseId: process.env.CLOUDFLARE_DATABASE_ID!,
-  }),
+	dialect: new D1ApiDialect({
+		clientOptions: { apiToken: process.env.CLOUDFLARE_API_TOKEN },
+		accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
+		databaseId: process.env.CLOUDFLARE_DATABASE_ID!,
+	}),
 })
 const pets = await db.selectFrom('pets').selectAll().execute()
 console.table(pets)
@@ -384,14 +389,14 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_DATABASE_ID=... pn
 import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config'
 
 export default defineWorkersConfig({
-  test: {
-    poolOptions: {
-      workers: {
-        wrangler: { configPath: './test/wrangler.toml' },
-      },
-    },
-    include: ['test/workers/**/*.test.ts', 'test/do/**/*.test.ts', 'test/api/**/*.test.ts'],
-  },
+	test: {
+		poolOptions: {
+			workers: {
+				wrangler: { configPath: './test/wrangler.toml' },
+			},
+		},
+		include: ['test/workers/**/*.test.ts', 'test/do/**/*.test.ts', 'test/api/**/*.test.ts'],
+	},
 })
 ```
 
@@ -456,24 +461,24 @@ Mirrors `@oselvar/sveltekit-add-worker-exports`. Release runs locally; CI only v
 
 ```json
 {
-  "$schema": "https://unpkg.com/release-it/schema/release-it.json",
-  "git": {
-    "commitMessage": "chore: release v${version}",
-    "tagName": "v${version}",
-    "tagAnnotation": "Release v${version}",
-    "requireCleanWorkingDir": true,
-    "requireBranch": "main"
-  },
-  "npm": { "publish": true },
-  "github": { "release": true, "releaseName": "v${version}" },
-  "hooks": { "after:bump": "pnpm build" },
-  "plugins": {
-    "@release-it/conventional-changelog": {
-      "preset": { "name": "conventionalcommits" },
-      "infile": "CHANGELOG.md",
-      "header": "# Changelog"
-    }
-  }
+	"$schema": "https://unpkg.com/release-it/schema/release-it.json",
+	"git": {
+		"commitMessage": "chore: release v${version}",
+		"tagName": "v${version}",
+		"tagAnnotation": "Release v${version}",
+		"requireCleanWorkingDir": true,
+		"requireBranch": "main"
+	},
+	"npm": { "publish": true },
+	"github": { "release": true, "releaseName": "v${version}" },
+	"hooks": { "after:bump": "pnpm build" },
+	"plugins": {
+		"@release-it/conventional-changelog": {
+			"preset": { "name": "conventionalcommits" },
+			"infile": "CHANGELOG.md",
+			"header": "# Changelog"
+		}
+	}
 }
 ```
 
@@ -481,13 +486,13 @@ Mirrors `@oselvar/sveltekit-add-worker-exports`. Release runs locally; CI only v
 
 ```json
 {
-  "build":          "tsc -p tsconfig.build.json",
-  "typecheck":      "tsgo --noEmit",
-  "test":           "vitest run",
-  "lint":           "biome check .",
-  "format":         "biome format . --write",
-  "prepublishOnly": "tsc -p tsconfig.build.json",
-  "release":        "release-it"
+	"build": "tsc -p tsconfig.build.json",
+	"typecheck": "tsgo --noEmit",
+	"test": "vitest run",
+	"lint": "biome check .",
+	"format": "biome format . --write",
+	"prepublishOnly": "tsc -p tsconfig.build.json",
+	"release": "release-it"
 }
 ```
 
@@ -548,11 +553,11 @@ Sections, in order:
 1. **What this is** — one-paragraph pitch. Three Kysely dialects for Cloudflare D1 covering Workers bindings, Durable Object SQLite storage, and the REST API.
 2. **Which dialect to use** — selection table:
 
-   | Where your code runs                  | Dialect            | Import                                   | Transactions             |
-   |---------------------------------------|--------------------|------------------------------------------|--------------------------|
-   | Worker with a D1 binding              | `D1WorkersDialect` | `@oselvar/kysely-cloudflare/workers`     | `db.transaction()` (buffered batch) |
-   | Durable Object with SQLite storage    | `DOSqliteDialect`  | `@oselvar/kysely-cloudflare/do`          | `withDoTransaction(...)` (sync closure) |
-   | Anywhere else (CI, Node scripts, dev) | `D1ApiDialect`     | `@oselvar/kysely-cloudflare/api`         | No                       |
+   | Where your code runs                  | Dialect            | Import                               | Transactions                            |
+   | ------------------------------------- | ------------------ | ------------------------------------ | --------------------------------------- |
+   | Worker with a D1 binding              | `D1WorkersDialect` | `@oselvar/kysely-cloudflare/workers` | `db.transaction()` (buffered batch)     |
+   | Durable Object with SQLite storage    | `DOSqliteDialect`  | `@oselvar/kysely-cloudflare/do`      | `withDoTransaction(...)` (sync closure) |
+   | Anywhere else (CI, Node scripts, dev) | `D1ApiDialect`     | `@oselvar/kysely-cloudflare/api`     | No                                      |
 
 3. **Install** — `pnpm add @oselvar/kysely-cloudflare kysely`, peer-deps note.
 4. **Quick start** — three minimal code snippets (one per dialect) lifted from the example app.
